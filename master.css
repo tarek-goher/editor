@@ -741,24 +741,40 @@ body {
     .quality-options {
         flex-direction: column;
     }
-    
-    /* تحسينات للموبايل */
-    .canvas-container {
-        padding: 1rem;
-        min-height: 300px;
-    }
-    
-    #mainCanvas, #originalCanvas {
-        max-height: 400px;
-    }
-    
-    .quality-selector {
-        padding: 1rem;
-        min-width: 85%;
-    }
-    
-    .btn-confirm-download, .btn-cancel {
-        width: 100%;
-        margin: 0.3rem 0;
-    }
+}
+
+
+.canvas-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    background: #1a1a2e;
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 20px;
+}
+
+.canvas-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    opacity: 0.3;
+    z-index: 0;
+}
+
+.canvas-blur-bg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    filter: blur(40px) brightness(0.8);
+    opacity: 0.6;
+    z-index: 0;
+    pointer-events: none;
 }

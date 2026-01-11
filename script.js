@@ -28,8 +28,11 @@ let filters = {
 // تهيئة التطبيق
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('🎨 Photo Editor Pro - Starting...');
+    console.log('📱 Device:', window.innerWidth < 768 ? 'Mobile' : 'Desktop');
     initializeElements();
     setupEventListeners();
+    console.log('✅ Editor Ready!');
 });
 
 function initializeElements() {
@@ -37,6 +40,12 @@ function initializeElements() {
     ctx = canvas.getContext('2d', { willReadFrequently: true });
     originalCanvas = document.getElementById('originalCanvas');
     originalCtx = originalCanvas.getContext('2d');
+    
+    if (!canvas || !ctx || !originalCanvas || !originalCtx) {
+        console.error('❌ Canvas elements not found!');
+    } else {
+        console.log('✅ Canvas initialized');
+    }
 }
 
 // ============================================
@@ -48,32 +57,43 @@ function setupEventListeners() {
     const fileInput = document.getElementById('fileInput');
     const selectFileBtn = document.getElementById('selectFileBtn');
 
-    selectFileBtn.addEventListener('click', () => fileInput.click());
-    uploadArea.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', handleFileSelect);
+    if (selectFileBtn) selectFileBtn.addEventListener('click', () => fileInput.click());
+    if (uploadArea) uploadArea.addEventListener('click', () => fileInput.click());
+    if (fileInput) fileInput.addEventListener('change', handleFileSelect);
 
     // Drag and Drop
-    uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadArea.classList.add('drag-over');
-    });
+    if (uploadArea) {
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
 
-    uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('drag-over');
-    });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
 
-    uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadArea.classList.remove('drag-over');
-        const file = e.dataTransfer.files[0];
-        if (file && file.type.startsWith('image/')) {
-            loadImage(file);
-        }
-    });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('❌ الصورة كبيرة جداً! يرجى اختيار صورة أقل من 10MB');
+                    return;
+                }
+                console.log('📥 Drop file:', file.name);
+                loadImage(file);
+            } else {
+                alert('❌ يرجى اختيار صورة فقط!');
+            }
+        });
+    }
 
     // أزرار الهيدر
-    document.getElementById('resetBtn').addEventListener('click', resetAll);
-    document.getElementById('downloadBtn').addEventListener('click', showQualitySelector);
+    const resetBtn = document.getElementById('resetBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    if (resetBtn) resetBtn.addEventListener('click', resetAll);
+    if (downloadBtn) downloadBtn.addEventListener('click', showQualitySelector);
 
     // أزرار الأدوات الأساسية
     document.querySelectorAll('.tool-btn').forEach(btn => {
@@ -96,14 +116,21 @@ function setupEventListeners() {
     });
 
     // Zoom
-    document.getElementById('zoomIn').addEventListener('click', () => zoomCanvas(1.2));
-    document.getElementById('zoomOut').addEventListener('click', () => zoomCanvas(0.8));
-    document.getElementById('zoomFit').addEventListener('click', () => zoomCanvas('fit'));
-    document.getElementById('compareBtn').addEventListener('click', toggleCompare);
+    const zoomIn = document.getElementById('zoomIn');
+    const zoomOut = document.getElementById('zoomOut');
+    const zoomFit = document.getElementById('zoomFit');
+    const compareBtn = document.getElementById('compareBtn');
+    
+    if (zoomIn) zoomIn.addEventListener('click', () => zoomCanvas(1.2));
+    if (zoomOut) zoomOut.addEventListener('click', () => zoomCanvas(0.8));
+    if (zoomFit) zoomFit.addEventListener('click', () => zoomCanvas('fit'));
+    if (compareBtn) compareBtn.addEventListener('click', toggleCompare);
 
     // أدوات ذكية
-    document.getElementById('removeBackground').addEventListener('click', removeBackground);
-    document.getElementById('autoEnhance').addEventListener('click', autoEnhance);
+    const removeBg = document.getElementById('removeBackground');
+    const autoEnh = document.getElementById('autoEnhance');
+    if (removeBg) removeBg.addEventListener('click', removeBackground);
+    if (autoEnh) autoEnh.addEventListener('click', autoEnhance);
 
     // Quality Selector
     document.querySelectorAll('.quality-btn').forEach(btn => {
@@ -113,8 +140,10 @@ function setupEventListeners() {
         });
     });
 
-    document.getElementById('confirmDownload').addEventListener('click', downloadImage);
-    document.getElementById('cancelDownload').addEventListener('click', hideQualitySelector);
+    const confirmDl = document.getElementById('confirmDownload');
+    const cancelDl = document.getElementById('cancelDownload');
+    if (confirmDl) confirmDl.addEventListener('click', downloadImage);
+    if (cancelDl) cancelDl.addEventListener('click', hideQualitySelector);
 }
 
 function setupSliders() {
@@ -122,6 +151,8 @@ function setupSliders() {
     
     sliders.forEach(sliderId => {
         const slider = document.getElementById(sliderId);
+        if (!slider) return;
+        
         const valueDisplay = slider.nextElementSibling;
         
         slider.addEventListener('input', (e) => {
@@ -149,39 +180,87 @@ function setupSliders() {
 // ============================================
 function handleFileSelect(e) {
     const file = e.target.files[0];
-    if (file) {
-        loadImage(file);
+    if (!file) return;
+    
+    // التحقق من نوع الملف
+    if (!file.type.startsWith('image/')) {
+        alert('❌ يرجى اختيار صورة فقط!');
+        return;
     }
+    
+    // التحقق من حجم الملف (أقل من 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+        alert('❌ الصورة كبيرة جداً! يرجى اختيار صورة أقل من 10MB');
+        return;
+    }
+    
+    console.log('📁 Loading file:', file.name, '(' + (file.size / 1024 / 1024).toFixed(2) + ' MB)');
+    loadImage(file);
 }
 
 function loadImage(file) {
     showLoading();
+    console.log('⏳ Reading image...');
     
     const reader = new FileReader();
+    
     reader.onload = (e) => {
+        console.log('✅ File read successfully');
         const img = new Image();
+        
         img.onload = () => {
+            console.log('✅ Image loaded:', img.width + 'x' + img.height);
+            
+            // حساب الحجم الأمثل للموبايل
+            let width = img.width;
+            let height = img.height;
+            const maxSize = window.innerWidth < 768 ? 1200 : 2400;
+            
+            if (width > maxSize || height > maxSize) {
+                const ratio = Math.min(maxSize / width, maxSize / height);
+                width = Math.floor(width * ratio);
+                height = Math.floor(height * ratio);
+                console.log('📐 Resized to:', width + 'x' + height);
+            }
+            
             originalImage = img;
             currentImage = img;
             
-            // إعداد Canvas
-            canvas.width = img.width;
-            canvas.height = img.height;
-            originalCanvas.width = img.width;
-            originalCanvas.height = img.height;
+            // إعداد Canvas بالحجم المناسب
+            canvas.width = width;
+            canvas.height = height;
+            originalCanvas.width = width;
+            originalCanvas.height = height;
             
-            // رسم الصورة الأصلية
-            originalCtx.drawImage(img, 0, 0);
-            ctx.drawImage(img, 0, 0);
+            // رسم الصورة بالحجم الجديد
+            originalCtx.clearRect(0, 0, width, height);
+            ctx.clearRect(0, 0, width, height);
+            originalCtx.drawImage(img, 0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
             
             // إظهار منطقة التحرير
             document.getElementById('uploadSection').classList.add('hidden');
             document.getElementById('editorSection').classList.remove('hidden');
             
+            console.log('🎉 Editor ready!');
             hideLoading();
         };
+        
+        img.onerror = () => {
+            console.error('❌ Failed to load image');
+            alert('❌ خطأ في تحميل الصورة!');
+            hideLoading();
+        };
+        
         img.src = e.target.result;
     };
+    
+    reader.onerror = () => {
+        console.error('❌ Failed to read file');
+        alert('❌ خطأ في قراءة الملف!');
+        hideLoading();
+    };
+    
     reader.readAsDataURL(file);
 }
 
@@ -232,22 +311,12 @@ function rotateImage() {
 
 function flipHorizontal() {
     isFlippedH = !isFlippedH;
-    ctx.save();
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
-    ctx.restore();
     applyFilters();
     hideLoading();
 }
 
 function flipVertical() {
     isFlippedV = !isFlippedV;
-    ctx.save();
-    ctx.translate(0, canvas.height);
-    ctx.scale(1, -1);
-    ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
-    ctx.restore();
     applyFilters();
     hideLoading();
 }
@@ -300,7 +369,7 @@ function applyFilters() {
         g = ((g / 255 - 0.5) * contrastFactor + 0.5) * 255;
         b = ((b / 255 - 0.5) * contrastFactor + 0.5) * 255;
         
-        // Temperature (Warm/Cool)
+        // Temperature
         if (filters.temperature > 0) {
             r += filters.temperature * 0.5;
             b -= filters.temperature * 0.3;
@@ -316,7 +385,7 @@ function applyFilters() {
         g = gray + (g - gray) * satFactor;
         b = gray + (b - gray) * satFactor;
         
-        // Smooth (تنعيم)
+        // Smooth
         if (filters.smooth > 0) {
             const smoothFactor = filters.smooth / 100;
             const avgColor = (r + g + b) / 3;
@@ -333,7 +402,7 @@ function applyFilters() {
     
     ctx.putImageData(imageData, 0, 0);
     
-    // تطبيق CSS Filters للتأثيرات السريعة
+    // تطبيق CSS Filters
     let cssFilter = '';
     
     if (filters.hue !== 0) {
@@ -359,7 +428,6 @@ function applyFilter(filterName) {
     showLoading();
     
     setTimeout(() => {
-        // إعادة تعيين الفلاتر
         resetFilters();
         
         switch(filterName) {
@@ -422,29 +490,23 @@ function resetFilters() {
 }
 
 function updateSliderDisplays() {
-    document.getElementById('brightness').value = filters.brightness;
-    document.getElementById('contrast').value = filters.contrast;
-    document.getElementById('saturation').value = filters.saturation;
-    document.getElementById('hue').value = filters.hue;
-    document.getElementById('blur').value = filters.blur;
-    document.getElementById('sharpen').value = filters.sharpen;
-    document.getElementById('temperature').value = filters.temperature;
-    document.getElementById('smooth').value = filters.smooth;
+    const sliderIds = ['brightness', 'contrast', 'saturation', 'hue', 'blur', 'sharpen', 'temperature', 'smooth'];
     
-    // تحديث العرض
-    document.querySelectorAll('.slider-control').forEach(control => {
-        const slider = control.querySelector('input[type="range"]');
-        const valueDisplay = control.querySelector('.slider-value');
-        const id = slider.id;
+    sliderIds.forEach(id => {
+        const slider = document.getElementById(id);
+        if (!slider) return;
+        
+        slider.value = filters[id];
+        const valueDisplay = slider.nextElementSibling;
         
         if (id === 'hue') {
-            valueDisplay.textContent = slider.value + '°';
+            valueDisplay.textContent = filters[id] + '°';
         } else if (id === 'blur') {
-            valueDisplay.textContent = slider.value + 'px';
+            valueDisplay.textContent = filters[id] + 'px';
         } else if (id === 'temperature') {
-            valueDisplay.textContent = slider.value;
+            valueDisplay.textContent = filters[id];
         } else {
-            valueDisplay.textContent = slider.value + '%';
+            valueDisplay.textContent = filters[id] + '%';
         }
     });
 }
@@ -454,18 +516,15 @@ function updateSliderDisplays() {
 // ============================================
 function removeBackground() {
     showLoading();
-    
     setTimeout(() => {
-        alert('🤖 إزالة الخلفية بالذكاء الاصطناعي ستتوفر قريبًا!\n\nهذه الميزة تحتاج API خارجي مثل:\n- Remove.bg API\n- Cloudinary AI\n- TensorFlow.js\n\nحاليًا الموقع يعمل بدون API كما طلبت 😊');
+        alert('🤖 إزالة الخلفية بالذكاء الاصطناعي ستتوفر قريبًا!\n\nهذه الميزة تحتاج API خارجي مثل:\n- Remove.bg API\n- Cloudinary AI\n- TensorFlow.js');
         hideLoading();
     }, 500);
 }
 
 function autoEnhance() {
     showLoading();
-    
     setTimeout(() => {
-        // تحسين تلقائي بسيط
         filters.brightness = 105;
         filters.contrast = 110;
         filters.saturation = 115;
@@ -474,7 +533,6 @@ function autoEnhance() {
         
         applyFilters();
         updateSliderDisplays();
-        
         hideLoading();
     }, 800);
 }
@@ -522,25 +580,23 @@ function hideQualitySelector() {
 }
 
 function downloadImage() {
-    const quality = parseFloat(document.querySelector('.quality-btn.active').dataset.quality);
-    const format = document.querySelector('input[name="format"]:checked').value;
+    const activeQuality = document.querySelector('.quality-btn.active');
+    const quality = activeQuality ? parseFloat(activeQuality.dataset.quality) : 0.95;
+    const formatInput = document.querySelector('input[name="format"]:checked');
+    const format = formatInput ? formatInput.value : 'png';
     
     showLoading();
     hideQualitySelector();
     
     setTimeout(() => {
-        // إنشاء canvas نهائي بدون CSS filters
         const finalCanvas = document.createElement('canvas');
         finalCanvas.width = canvas.width;
         finalCanvas.height = canvas.height;
         const finalCtx = finalCanvas.getContext('2d');
         
-        // رسم الصورة المعدلة
         finalCtx.drawImage(canvas, 0, 0);
         
-        // تحديد نوع الملف
-        let mimeType;
-        let extension;
+        let mimeType, extension;
         
         switch(format) {
             case 'png':
@@ -555,9 +611,11 @@ function downloadImage() {
                 mimeType = 'image/webp';
                 extension = 'webp';
                 break;
+            default:
+                mimeType = 'image/png';
+                extension = 'png';
         }
         
-        // تحويل إلى Blob وتحميل
         finalCanvas.toBlob((blob) => {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -583,24 +641,22 @@ function resetAll() {
         showLoading();
         
         setTimeout(() => {
-            // إعادة تعيين كل شيء
             resetFilters();
             rotationAngle = 0;
             isFlippedH = false;
             isFlippedV = false;
             currentZoom = 1;
             
-            // إعادة رسم الصورة الأصلية
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(originalImage, 0, 0);
+            ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
             canvas.style.filter = '';
             canvas.style.transform = 'scale(1)';
             
-            // إعادة تعيين الأزرار
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.classList.remove('active');
             });
-            document.querySelector('.filter-btn[data-filter="none"]').classList.add('active');
+            const noneFilter = document.querySelector('.filter-btn[data-filter="none"]');
+            if (noneFilter) noneFilter.classList.add('active');
             
             updateSliderDisplays();
             hideLoading();
@@ -612,11 +668,13 @@ function resetAll() {
 // Loading Overlay
 // ============================================
 function showLoading() {
-    document.getElementById('loadingOverlay').classList.remove('hidden');
+    const loading = document.getElementById('loadingOverlay');
+    if (loading) loading.classList.remove('hidden');
 }
 
 function hideLoading() {
-    document.getElementById('loadingOverlay').classList.add('hidden');
+    const loading = document.getElementById('loadingOverlay');
+    if (loading) loading.classList.add('hidden');
 }
 
 // ============================================
@@ -625,53 +683,29 @@ function hideLoading() {
 document.addEventListener('keydown', (e) => {
     if (!originalImage) return;
     
-    // Ctrl/Cmd + Z للتراجع
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault();
         resetAll();
     }
     
-    // Ctrl/Cmd + S للحفظ
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
         showQualitySelector();
     }
     
-    // R للتدوير
     if (e.key === 'r' || e.key === 'R') {
         rotateImage();
     }
     
-    // + للتكبير
     if (e.key === '+' || e.key === '=') {
         zoomCanvas(1.2);
     }
     
-    // - للتصغير
     if (e.key === '-' || e.key === '_') {
         zoomCanvas(0.8);
     }
     
-    // 0 للملائمة
     if (e.key === '0') {
         zoomCanvas('fit');
     }
 });
-
-console.log('🎨 Photo Editor Pro - Ready!');
-console.log('📸 مميزات متوفرة:');
-console.log('✅ رفع وسحب وإفلات الصور');
-console.log('✅ تدوير وقلب الصور');
-console.log('✅ تعديل السطوع والتباين والتشبع');
-console.log('✅ تأثيرات البلور والتنعيم');
-console.log('✅ درجات الحرارة (دافئ/بارد)');
-console.log('✅ 8 فلاتر جاهزة');
-console.log('✅ Zoom والمقارنة Before/After');
-console.log('✅ تصدير بجودات مختلفة (PNG, JPG, WebP)');
-console.log('✅ اختصارات لوحة المفاتيح');
-console.log('🔥 اختصارات مفيدة:');
-console.log('Ctrl+Z: إعادة تعيين');
-console.log('Ctrl+S: حفظ الصورة');
-console.log('R: تدوير');
-console.log('+/-: تكبير/تصغير');
-console.log('0: ملائمة الشاشة');
