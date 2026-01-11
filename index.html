@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Photo Tarek - Photo Editor Pro</title>
+    <link rel="stylesheet" href="master.css">
+</head>
+<body>
+    <!-- خلفية متحركة -->
+    <div class="animated-background">
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+    </div>
+
+    <!-- الهيدر -->
+    <header class="header">
+        <div class="logo">
+            <span class="logo-icon">📸</span>
+            <h1>Editor Photo Tarek</h1>
+        </div>
+        <div class="header-actions">
+            <button class="btn-reset" id="resetBtn">
+                <span>🔄</span> إعادة تعيين
+            </button>
+            <button class="btn-download" id="downloadBtn">
+                <span>💾</span> تحميل الصورة
+            </button>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="container">
+        <!-- منطقة رفع الصورة -->
+        <section class="upload-section" id="uploadSection">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <h2>اسحب وأفلت الصورة هنا</h2>
+                <p>أو اضغط للاختيار من جهازك</p>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+                <button class="btn-upload" id="selectFileBtn">اختر صورة</button>
+                <p class="supported-formats">JPG, PNG, WebP</p>
+            </div>
+        </section>
+
+        <!-- منطقة التحرير -->
+        <section class="editor-section hidden" id="editorSection">
+            <div class="editor-layout">
+                <!-- الشريط الجانبي للأدوات -->
+                <aside class="tools-sidebar">
+                    <div class="tools-header">
+                        <h3>🛠️ أدوات التحرير</h3>
+                    </div>
+                    
+                    <div class="tools-container">
+                        <!-- أدوات أساسية -->
+                        <div class="tool-category">
+                            <h4 class="category-title">⚙️ أدوات أساسية</h4>
+                            <div class="tool-buttons">
+                                <button class="tool-btn" data-tool="crop">✂️ قص</button>
+                                <button class="tool-btn" data-tool="rotate">🔄 تدوير</button>
+                                <button class="tool-btn" data-tool="flip-h">↔️ قلب أفقي</button>
+                                <button class="tool-btn" data-tool="flip-v">↕️ قلب رأسي</button>
+                            </div>
+                        </div>
+
+                        <!-- الإضاءة والألوان -->
+                        <div class="tool-category">
+                            <h4 class="category-title">💡 الإضاءة والألوان</h4>
+                            
+                            <div class="slider-control">
+                                <label>السطوع (Brightness)</label>
+                                <input type="range" id="brightness" min="0" max="200" value="100">
+                                <span class="slider-value">100%</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>التباين (Contrast)</label>
+                                <input type="range" id="contrast" min="0" max="200" value="100">
+                                <span class="slider-value">100%</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>التشبع (Saturation)</label>
+                                <input type="range" id="saturation" min="0" max="200" value="100">
+                                <span class="slider-value">100%</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>درجة اللون (Hue)</label>
+                                <input type="range" id="hue" min="0" max="360" value="0">
+                                <span class="slider-value">0°</span>
+                            </div>
+                        </div>
+
+                        <!-- التأثيرات -->
+                        <div class="tool-category">
+                            <h4 class="category-title">🌫️ التأثيرات</h4>
+                            
+                            <div class="slider-control">
+                                <label>البلور (Blur)</label>
+                                <input type="range" id="blur" min="0" max="20" value="0" step="0.5">
+                                <span class="slider-value">0px</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>الحدة (Sharpen)</label>
+                                <input type="range" id="sharpen" min="0" max="200" value="100">
+                                <span class="slider-value">100%</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>الحرارة (Warm/Cool)</label>
+                                <input type="range" id="temperature" min="-100" max="100" value="0">
+                                <span class="slider-value">0</span>
+                            </div>
+
+                            <div class="slider-control">
+                                <label>التنعيم (Smooth)</label>
+                                <input type="range" id="smooth" min="0" max="100" value="0">
+                                <span class="slider-value">0%</span>
+                            </div>
+                        </div>
+
+                        <!-- الفلاتر الجاهزة -->
+                        <div class="tool-category">
+                            <h4 class="category-title">🎨 فلاتر جاهزة</h4>
+                            <div class="filter-buttons">
+                                <button class="filter-btn active" data-filter="none">أصلي</button>
+                                <button class="filter-btn" data-filter="grayscale">أبيض وأسود</button>
+                                <button class="filter-btn" data-filter="sepia">سيبيا</button>
+                                <button class="filter-btn" data-filter="vintage">فينتج</button>
+                                <button class="filter-btn" data-filter="cool">بارد</button>
+                                <button class="filter-btn" data-filter="warm">دافئ</button>
+                                <button class="filter-btn" data-filter="dramatic">درامي</button>
+                                <button class="filter-btn" data-filter="instagram">إنستجرام</button>
+                            </div>
+                        </div>
+
+                        <!-- إزالة الخلفية -->
+                        <div class="tool-category">
+                            <h4 class="category-title">🤖 أدوات ذكية</h4>
+                            <button class="tool-btn-full" id="removeBackground">
+                                🎯 إزالة الخلفية
+                            </button>
+                            <button class="tool-btn-full" id="autoEnhance">
+                                ✨ تحسين تلقائي
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- منطقة عرض الصورة -->
+                <div class="canvas-area">
+                    <div class="canvas-toolbar">
+                        <button class="toolbar-btn" id="zoomIn">🔍+</button>
+                        <button class="toolbar-btn" id="zoomOut">🔍-</button>
+                        <button class="toolbar-btn" id="zoomFit">⬜ ملائمة</button>
+                        <button class="toolbar-btn" id="compareBtn">👁️ مقارنة</button>
+                    </div>
+                    
+                    <div class="canvas-container" id="canvasContainer">
+                        <canvas id="mainCanvas"></canvas>
+                        <canvas id="originalCanvas" class="hidden"></canvas>
+                    </div>
+
+                    <!-- شريط الجودة عند التحميل -->
+                    <div class="quality-selector hidden" id="qualitySelector">
+                        <h4>اختر جودة التصدير:</h4>
+                        <div class="quality-options">
+                            <button class="quality-btn" data-quality="0.6">عادية (60%)</button>
+                            <button class="quality-btn" data-quality="0.8">جيدة (80%)</button>
+                            <button class="quality-btn active" data-quality="1.0">عالية (100%)</button>
+                        </div>
+                        <div class="export-options">
+                            <label>
+                                <input type="radio" name="format" value="png" checked> PNG
+                            </label>
+                            <label>
+                                <input type="radio" name="format" value="jpg"> JPG
+                            </label>
+                            <label>
+                                <input type="radio" name="format" value="webp"> WebP
+                            </label>
+                        </div>
+                        <button class="btn-confirm-download" id="confirmDownload">تحميل الآن</button>
+                        <button class="btn-cancel" id="cancelDownload">إلغاء</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>© 2024 Editor Photo Tarek | صُمم بـ ❤️</p>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>جاري المعالجة...</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
