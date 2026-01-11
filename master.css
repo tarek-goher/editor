@@ -741,4 +741,24 @@ body {
     .quality-options {
         flex-direction: column;
     }
+    
+    /* تحسينات للموبايل */
+    .canvas-container {
+        padding: 1rem;
+        min-height: 300px;
+    }
+    
+    #mainCanvas, #originalCanvas {
+        max-height: 400px;
+    }
+    
+    .quality-selector {
+        padding: 1rem;
+        min-width: 85%;
+    }
+    
+    .btn-confirm-download, .btn-cancel {
+        width: 100%;
+        margin: 0.3rem 0;
+    }
 }
