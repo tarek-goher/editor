@@ -176,94 +176,188 @@ function setupSliders() {
 }
 
 // ============================================
-// تحميل الصورة
+// تحميل الصورة - نسخة مصححة
 // ============================================
+
 function handleFileSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
     
+    console.log('📁 نوع الملف:', file.type);
+    console.log('📁 حجم الملف:', (file.size / 1024 / 1024).toFixed(2) + ' MB');
+    
     // التحقق من نوع الملف
-    if (!file.type.startsWith('image/')) {
-        alert('❌ يرجى اختيار صورة فقط!');
+    const supportedTypes = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/heic',
+        'image/heif',
+        'image/x-heic',
+        'image/x-heif'
+    ];
+    
+    if (!supportedTypes.includes(file.type)) {
+        alert('❌ نوع الصورة غير مدعوم!\nاستخدم: JPG, PNG, WebP, أو HEIC');
         return;
     }
     
-    // التحقق من حجم الملف (أقل من 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-        alert('❌ الصورة كبيرة جداً! يرجى اختيار صورة أقل من 10MB');
+    // التحقق من حجم الملف
+    if (file.size > 50 * 1024 * 1024) {
+        alert('❌ الصورة كبيرة جداً! يرجى اختيار صورة أقل من 50MB');
         return;
     }
     
-    console.log('📁 Loading file:', file.name, '(' + (file.size / 1024 / 1024).toFixed(2) + ' MB)');
+    console.log('✅ الملف صحيح، جاري التحميل...');
     loadImage(file);
 }
 
 function loadImage(file) {
     showLoading();
-    console.log('⏳ Reading image...');
+    console.log('⏳ قراءة الصورة...');
+    
+    // معالجة خاصة للصور HEIC من الآيفون
+    if (file.type === 'image/heic' || file.type === 'image/heif' || 
+        file.type === 'image/x-heic' || file.type === 'image/x-heif') {
+        console.log('📱 تم اكتشاف صورة HEIC من الآيفون');
+        alert('⚠️ صور الآيفون (HEIC) غير مدعومة مباشرة.\nيرجى تحويل الصورة إلى JPG أولاً.');
+        hideLoading();
+        return;
+    }
     
     const reader = new FileReader();
+    let loadTimeout;
     
     reader.onload = (e) => {
-        console.log('✅ File read successfully');
+        console.log('✅ تم قراءة الملف');
+        
         const img = new Image();
         
-        img.onload = () => {
-            console.log('✅ Image loaded:', img.width + 'x' + img.height);
+        // تعيين timeout للصورة
+        loadTimeout = setTimeout(() => {
+            console.error('❌ انتهت مهلة تحميل الصورة (30 ثانية)');
+            alert('❌ استغرق تحميل الصورة وقتاً طويلاً جداً');
+            hideLoading();
+        }, 30000);
+        
+        img.onload = function() {
+            clearTimeout(loadTimeout); // إلغاء الـ timeout
             
-            // حساب الحجم الأمثل للموبايل
-            let width = img.width;
-            let height = img.height;
-            const maxSize = window.innerWidth < 768 ? 1200 : 2400;
-            
-            if (width > maxSize || height > maxSize) {
-                const ratio = Math.min(maxSize / width, maxSize / height);
-                width = Math.floor(width * ratio);
-                height = Math.floor(height * ratio);
-                console.log('📐 Resized to:', width + 'x' + height);
+            try {
+                console.log('✅ تم تحميل الصورة:', img.width + 'x' + img.height);
+                
+                // حساب الحجم الأمثل بناءً على الجهاز
+                let width = img.width;
+                let height = img.height;
+                
+                const isMobile = window.innerWidth < 768;
+                const maxSize = isMobile ? 1000 : 2400;
+                
+                console.log('📱 الجهاز:', isMobile ? 'موبايل' : 'ديسكتوب');
+                console.log('📐 الحد الأقصى للحجم:', maxSize);
+                
+                // تصغير الصورة إذا كانت كبيرة
+                if (width > maxSize || height > maxSize) {
+                    const ratio = Math.min(maxSize / width, maxSize / height);
+                    width = Math.floor(width * ratio);
+                    height = Math.floor(height * ratio);
+                    console.log('📐 تم تصغير الحجم إلى:', width + 'x' + height);
+                }
+                
+                // التأكد من أن الأبعاد أرقام صحيحة
+                width = Math.max(1, width);
+                height = Math.max(1, height);
+                
+                // حفظ الصورة
+                originalImage = img;
+                currentImage = img;
+                
+                // إعادة تعيين Canvas
+                console.log('🔧 إعادة تعيين Canvas...');
+                canvas.width = width;
+                canvas.height = height;
+                originalCanvas.width = width;
+                originalCanvas.height = height;
+                
+                // رسم الصورة على Canvas
+                console.log('🎨 رسم الصورة على Canvas...');
+                originalCtx.clearRect(0, 0, width, height);
+                ctx.clearRect(0, 0, width, height);
+                
+                originalCtx.drawImage(img, 0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // إظهار منطقة التحرير
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('editorSection').classList.remove('hidden');
+                
+                // تطبيق الفلاتر الافتراضية
+                applyFilters();
+                
+                console.log('🎉 تم تحميل الصورة بنجاح!');
+                
+                // تمرير سلس على الموبايل
+                if (isMobile) {
+                    setTimeout(() => {
+                        const container = document.getElementById('canvasContainer');
+                        if (container) {
+                            container.scrollIntoView({ 
+                                behavior: 'smooth', 
+                                block: 'center' 
+                            });
+                        }
+                    }, 300);
+                }
+                
+                hideLoading();
+                
+            } catch (err) {
+                console.error('❌ خطأ غير متوقع:', err);
+                alert('❌ حدث خطأ أثناء معالجة الصورة: ' + err.message);
+                hideLoading();
             }
-            
-            originalImage = img;
-            currentImage = img;
-            
-            // إعداد Canvas بالحجم المناسب
-            canvas.width = width;
-            canvas.height = height;
-            originalCanvas.width = width;
-            originalCanvas.height = height;
-            
-            // رسم الصورة بالحجم الجديد
-            originalCtx.clearRect(0, 0, width, height);
-            ctx.clearRect(0, 0, width, height);
-            originalCtx.drawImage(img, 0, 0, width, height);
-            ctx.drawImage(img, 0, 0, width, height);
-            
-            // إظهار منطقة التحرير
-            document.getElementById('uploadSection').classList.add('hidden');
-            document.getElementById('editorSection').classList.remove('hidden');
-            
-            console.log('🎉 Editor ready!');
+        };
+        
+        img.onerror = function() {
+            clearTimeout(loadTimeout);
+            console.error('❌ فشل تحميل الصورة');
+            alert('❌ خطأ في تحميل الصورة!\nتأكد من أن الملف صورة صحيحة');
             hideLoading();
         };
         
-        img.onerror = () => {
-            console.error('❌ Failed to load image');
-            alert('❌ خطأ في تحميل الصورة!');
+        // تحميل الصورة من البيانات
+        try {
+            img.src = e.target.result;
+        } catch (err) {
+            clearTimeout(loadTimeout);
+            console.error('❌ خطأ في تعيين src:', err);
+            alert('❌ خطأ في قراءة الصورة');
             hideLoading();
-        };
-        
-        img.src = e.target.result;
+        }
     };
     
     reader.onerror = () => {
-        console.error('❌ Failed to read file');
+        console.error('❌ فشل قراءة الملف');
         alert('❌ خطأ في قراءة الملف!');
         hideLoading();
     };
     
-    reader.readAsDataURL(file);
+    reader.onabort = () => {
+        console.error('❌ تم إيقاف قراءة الملف');
+        alert('❌ تم إيقاف القراءة!');
+        hideLoading();
+    };
+    
+    // قراءة الملف
+    try {
+        reader.readAsDataURL(file);
+    } catch (err) {
+        console.error('❌ خطأ في قراءة الملف:', err);
+        alert('❌ خطأ في قراءة الملف');
+        hideLoading();
+    }
 }
-
 // ============================================
 // الأدوات الأساسية
 // ============================================
@@ -709,3 +803,4 @@ document.addEventListener('keydown', (e) => {
         zoomCanvas('fit');
     }
 });
+
